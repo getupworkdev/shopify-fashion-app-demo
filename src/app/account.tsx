@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { enterAt } from '@/components/motion';
-import { Header } from '@/components/ui';
+import { Button, Header } from '@/components/ui';
 import { customerAccountConfig } from '@/lib/customer-account';
 import { color, space, type } from '@/theme';
 
@@ -29,6 +30,7 @@ export default function Account() {
               : 'Customer accounts need a real Shopify store with new customer accounts turned on, so they are not available on the public demo catalogue. The sign-in flow is implemented in src/lib/customer-account.ts and covered by tests.'}
           </Text>
         </View>
+        <Button label="Preview order tracking" variant="outline" onPress={() => router.push('/order')} />
         {STEPS.map(([title, body], i) => (
           <Animated.View key={title} entering={enterAt(i)} style={styles.row}>
             <Text style={[type.heading, { fontSize: 20 }]}>{title}</Text>

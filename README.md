@@ -15,6 +15,10 @@ checkout is Shopify's demo checkout.
 |---|---|---|---|---|
 | ![](docs/media/home.png) | ![](docs/media/collection.png) | ![](docs/media/filter.png) | ![](docs/media/product.png) | ![](docs/media/bag.png) |
 
+| Drop countdown | Lookbook | Order tracking |
+|---|---|---|
+| ![](docs/media/countdown.png) | ![](docs/media/lookbook.png) | ![](docs/media/order.png) |
+
 The styling is a neutral placeholder. A brand's own Figma screens replace the theme and component
 styles; the data flow underneath stays the same.
 
@@ -34,6 +38,16 @@ styles; the data flow underneath stays the same.
   stored on the phone, so the bag survives restarts.
 - **Search**: Storefront API search with a short debounce.
 - **Wishlist**: saved on the device for guests, with live prices and stock.
+- **Lookbook**: a full-screen editorial in chapters. Each photo moves at a quarter of the page
+  speed so chapters slide over one another, the text fades through, story-style progress bars
+  fill as you go, and every chapter ends in "Shop the look".
+- **Limited-release countdown**: days, hours, minutes and seconds to the next drop, each digit
+  rolling as it changes, with a "Notify me" switch that is remembered. The time here is a
+  stand-in; in production it is a date on a Shopify collection and the switch registers the
+  device for a push.
+- **Order tracking**: the timeline draws itself down to the current step, the steps arrive one
+  after another and the current one pulses. It shows a sample order (open it from Account);
+  real orders come from the Customer Account API.
 - **Account**: the Customer Account API sign-in (OAuth 2.0 with PKCE) is implemented and tested in
   `src/lib/customer-account.ts`. It needs a real store with new customer accounts, so the demo
   shows what it covers instead.
@@ -53,7 +67,7 @@ styles; the data flow underneath stays the same.
 ```bash
 npm install
 npm start          # then press i (iOS simulator), a (Android emulator) or w (web)
-npm test           # 35 unit tests for variants, filters, money and the sign-in flow
+npm test           # 38 unit tests for variants, filters, money, the countdown and the sign-in flow
 npm run typecheck
 ```
 

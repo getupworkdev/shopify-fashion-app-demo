@@ -39,6 +39,8 @@ export default function RootLayout() {
             <Stack.Screen name="product/[handle]" options={{ animation: 'fade_from_bottom' }} />
             <Stack.Screen name="collection/[handle]" />
             <Stack.Screen name="account" />
+            <Stack.Screen name="order" />
+            <Stack.Screen name="lookbook" options={{ animation: 'fade' }} />
           </Stack>
           <Intro />
         </WishlistProvider>

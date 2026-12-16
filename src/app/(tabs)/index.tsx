@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { DropCountdown } from '@/components/drop-countdown';
 import { PersonIcon } from '@/components/icons';
 import { enterAt, PressableScale, Skeleton } from '@/components/motion';
 import { ProductCard } from '@/components/product-card';
@@ -81,6 +82,8 @@ export default function Home() {
             </Animated.View>
           )}
 
+          <DropCountdown />
+
           <View style={{ marginTop: space.xxl }}>
             <SectionTitle title="New arrivals" action="View all" onAction={() => router.push('/shop')} />
             {loading ? (
@@ -100,6 +103,14 @@ export default function Home() {
               />
             )}
           </View>
+
+          <PressableScale onPress={() => router.push('/lookbook')} accessibilityRole="link" accessibilityLabel="Open the lookbook" scaleTo={0.985} style={styles.lookbook}>
+            {data?.collections[1]?.image && <Image source={data.collections[1].image.url} alt="" style={StyleSheet.absoluteFill} contentFit="cover" transition={400} />}
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,19,18,0.5)' }]} />
+            <Text style={[type.eyebrow, { color: '#E3C28F' }]}>Editorial</Text>
+            <Text style={styles.lookbookTitle}>The Lookbook</Text>
+            <Text style={styles.heroCta}>View the story</Text>
+          </PressableScale>
 
           <View style={{ marginTop: space.xxl }}>
             <SectionTitle title="Collections" />
@@ -138,6 +149,8 @@ const styles = StyleSheet.create({
   heroText: { padding: space.xl, gap: 6 },
   heroTitle: { fontFamily: font.display, fontSize: 44, lineHeight: 46, color: color.inverse },
   heroCta: { ...type.button, color: color.inverse, textDecorationLine: 'underline', marginTop: 6 },
+  lookbook: { marginHorizontal: space.xl, marginTop: space.xxl, height: 220, overflow: 'hidden', backgroundColor: '#141312', justifyContent: 'flex-end', padding: space.xl, gap: 4 },
+  lookbookTitle: { fontFamily: font.display, fontSize: 38, lineHeight: 42, color: color.inverse },
   collections: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: space.xl },
   collectionTile: { height: 150, backgroundColor: color.tile, overflow: 'hidden', justifyContent: 'flex-end', padding: space.md },
   tileShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,19,18,0.22)' },
