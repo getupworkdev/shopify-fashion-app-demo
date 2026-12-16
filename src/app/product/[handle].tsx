@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, interpolate, LinearTransition, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackIcon } from '@/components/icons';
@@ -27,7 +27,7 @@ const SIZE_GUIDE = [
 
 export default function ProductScreen() {
   const { handle } = useLocalSearchParams<{ handle: string }>();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { data: product, error, loading, reload } = useQuery(() => getProduct(handle), [handle]);
   const { add, busy, error: cartError, clearError } = useCart();
@@ -35,6 +35,38 @@ export default function ProductScreen() {
   const [page, setPage] = useState(0);
   const [sizeGuide, setSizeGuide] = useState(false);
   const [added, setAdded] = useState(false);
+
+  // Gallery drifts slower than the page and stretches on pull-down.
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const galleryStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 500], [1, 0.55], 'clamp'),
+    transform: [
+      { translateY: interpolate(scrollY.value, [0, 600], [0, 180], 'clamp') },
+      { scale: interpolate(scrollY.value, [-200, 0], [1.4, 1], { extrapolateRight: 'clamp' }) },
+    ],
+  }));
+
+  // "Fly to bag": a small copy of the product photo arcs from the button to the bag icon.
+  const fly = useSharedValue(0);
+  const flyStyle = useAnimatedStyle(() => {
+    const t = fly.value;
+    const startX = width / 2 - 36;
+    const startY = height - 210;
+    const endX = width - 74;
+    const endY = insets.top - 8;
+    return {
+      opacity: interpolate(t, [0, 0.08, 0.85, 1], [0, 1, 1, 0]),
+      transform: [
+        { translateX: startX + (endX - startX) * t },
+        { translateY: startY + (endY - startY) * t - Math.sin(Math.PI * t) * 70 },
+        { scale: interpolate(t, [0, 0.25, 1], [0.7, 1, 0.22]) },
+        { rotate: `${interpolate(t, [0, 1], [0, 14])}deg` },
+      ],
+    };
+  });
 
   const variants = product?.variants.nodes ?? [];
   useEffect(() => {
@@ -71,8 +103,8 @@ export default function ProductScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.ground }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        <View>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 120 + insets.bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <Animated.View style={galleryStyle}>
           <FlatList
             data={images}
             horizontal
@@ -95,22 +127,9 @@ export default function ProductScreen() {
               <View key={img.url + i} style={[styles.dot, i === page && { backgroundColor: color.ink, width: 22 }]} />
             ))}
           </View>
-          <View style={[styles.topBar, { top: insets.top + 6 }]}>
-            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" style={styles.round}>
-              <BackIcon />
-            </Pressable>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={styles.round}>
-                <HeartButton handle={product.handle} />
-              </View>
-              <View style={styles.round}>
-                <BagButton />
-              </View>
-            </View>
-          </View>
-        </View>
+        </Animated.View>
 
-        <Animated.View entering={FadeInDown.duration(450)} style={{ padding: space.xl, gap: space.xl }}>
+        <Animated.View entering={FadeInDown.duration(450)} style={{ padding: space.xl, gap: space.xl, backgroundColor: color.ground }}>
           <View style={{ gap: 6 }}>
             <Text style={type.title}>{product.title}</Text>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'baseline' }}>
@@ -195,7 +214,25 @@ export default function ProductScreen() {
             ))}
           </View>
         </Animated.View>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <View style={[styles.topBar, { top: insets.top + 6 }]}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" style={styles.round}>
+          <BackIcon />
+        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={styles.round}>
+            <HeartButton handle={product.handle} />
+          </View>
+          <View style={styles.round}>
+            <BagButton />
+          </View>
+        </View>
+      </View>
+
+      <Animated.View pointerEvents="none" style={[styles.flyer, flyStyle]}>
+        {images[0] && <Image source={images[0].url} style={StyleSheet.absoluteFill} contentFit="cover" />}
+      </Animated.View>
 
       <View style={[styles.buyBar, { paddingBottom: insets.bottom + space.md }]}>
         {(low || !canBuy || cartError) && (
@@ -210,6 +247,8 @@ export default function ProductScreen() {
           onPress={async () => {
             if (!variant) return;
             if (await add(variant.id, 1)) {
+              fly.value = 0;
+              fly.value = withTiming(1, { duration: 800, easing: Easing.bezier(0.3, 0, 0.2, 1) });
               setAdded(true);
               setTimeout(() => setAdded(false), 1600);
             }
@@ -236,6 +275,7 @@ export default function ProductScreen() {
 }
 
 const styles = StyleSheet.create({
+  flyer: { position: 'absolute', left: 0, top: 0, width: 72, height: 90, borderRadius: 6, overflow: 'hidden', backgroundColor: color.tile },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', justifyContent: 'space-between' },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(247,245,241,0.85)', alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: 14, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },

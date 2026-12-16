@@ -9,7 +9,7 @@ Shopify would not.
 your browser window). It runs on Shopify's public demo catalogue, so prices are in CAD and the
 checkout is Shopify's demo checkout.
 
-![Walkthrough: home, filtering a collection, choosing colour and size, adding to the bag](docs/media/walkthrough.gif)
+![Walkthrough: opening sequence, parallax hero, filtering a collection, choosing colour and size, the product flying into the bag](docs/media/walkthrough.gif)
 
 | Home | Collection | Filters | Product | Bag |
 |---|---|---|---|---|
@@ -37,9 +37,16 @@ styles; the data flow underneath stays the same.
 - **Account**: the Customer Account API sign-in (OAuth 2.0 with PKCE) is implemented and tested in
   `src/lib/customer-account.ts`. It needs a real store with new customer accounts, so the demo
   shows what it covers instead.
-- **Motion**: staggered entrance of products, image fade-in, press feedback on every tappable
-  element, a heart "pop", the bag count bumping on add, shimmering placeholders while Shopify
-  responds, spring-in bottom sheets.
+- **Motion** (all on the UI thread with Reanimated, and all honouring the phone's "reduce
+  motion" setting):
+  - an opening sequence where the wordmark sets itself letter by letter and the curtain lifts;
+  - a hero photo that settles in with a slow zoom, then drifts slower than the page (parallax)
+    and stretches when you pull down;
+  - "fly to bag": a copy of the product photo arcs from the button into the bag icon, and the
+    count pops when it lands;
+  - a product gallery that parallaxes under the details as you scroll;
+  - staggered product entrances, press feedback on every tappable element, a heart "pop",
+    shimmering placeholders while Shopify responds, spring-in bottom sheets.
 
 ## Run it
 

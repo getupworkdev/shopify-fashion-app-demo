@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { PersonIcon } from '@/components/icons';
 import { enterAt, PressableScale, Skeleton } from '@/components/motion';
@@ -19,6 +20,27 @@ export default function Home() {
   const hero = data?.collections[0];
   const cardWidth = Math.round(heroWidth * 0.44);
 
+  // Hero motion: a slow settle-in zoom on arrival, then the photo drifts slower than
+  // the page as you scroll (parallax) and stretches if you pull down.
+  const scrollY = useSharedValue(0);
+  const zoom = useSharedValue(1.12);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  useEffect(() => {
+    if (hero) zoom.value = withTiming(1, { duration: 2200 });
+  }, [hero, zoom]);
+  const heroImageStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(scrollY.value, [0, 600], [0, 110], 'clamp') },
+      { scale: zoom.value * interpolate(scrollY.value, [-200, 0], [1.35, 1], { extrapolateRight: 'clamp' }) },
+    ],
+  }));
+  const heroTextStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 320], [1, 0], 'clamp'),
+    transform: [{ translateY: interpolate(scrollY.value, [0, 320], [0, -24], 'clamp') }],
+  }));
+
   return (
     <View style={{ flex: 1, backgroundColor: color.ground }}>
       <Header
@@ -32,7 +54,7 @@ export default function Home() {
       {error ? (
         <Message title="We couldn't reach the store" body={error} action="Try again" onAction={reload} />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: 48, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 48, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
           {loading || !hero ? (
             <View style={{ paddingHorizontal: space.xl, gap: space.lg }}>
               <Skeleton style={{ height: heroWidth * 1.15 }} />
@@ -46,9 +68,11 @@ export default function Home() {
                 accessibilityRole="link"
                 accessibilityLabel={`Shop ${hero.title}`}
                 style={[styles.hero, { height: heroWidth * 1.15 }]}>
-                {hero.image && <Image source={hero.image.url} alt={hero.image.altText ?? hero.title} style={StyleSheet.absoluteFill} contentFit="cover" transition={500} />}
+                <Animated.View style={[StyleSheet.absoluteFill, heroImageStyle]}>
+                  {hero.image && <Image source={hero.image.url} alt={hero.image.altText ?? hero.title} style={StyleSheet.absoluteFill} contentFit="cover" transition={500} />}
+                </Animated.View>
                 <View style={styles.heroShade} />
-                <Animated.View entering={FadeInDown.delay(250).duration(600)} style={styles.heroText}>
+                <Animated.View entering={FadeInDown.delay(250).duration(600)} style={[styles.heroText, heroTextStyle]}>
                   <Text style={[type.eyebrow, { color: color.inverse }]}>New season · Limited release</Text>
                   <Text style={styles.heroTitle}>{hero.title}</Text>
                   <Text style={styles.heroCta}>Shop the collection</Text>
@@ -101,7 +125,7 @@ export default function Home() {
               Running on Shopify's public demo catalogue. Set two environment variables to show a real store.
             </Text>
           )}
-        </ScrollView>
+        </Animated.ScrollView>
       )}
     </View>
   );

@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Intro } from '@/components/intro';
 import { CartProvider } from '@/state/cart';
 import { WishlistProvider } from '@/state/wishlist';
 import { color } from '@/theme';
@@ -39,6 +40,7 @@ export default function RootLayout() {
             <Stack.Screen name="collection/[handle]" />
             <Stack.Screen name="account" />
           </Stack>
+          <Intro />
         </WishlistProvider>
       </CartProvider>
     </SafeAreaProvider>
